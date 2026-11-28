@@ -6,11 +6,13 @@
   <title>Victory - Codenames</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    html,body { height:100%; margin:0; font-family:Segoe UI,system-ui,Arial,sans-serif; }
+    html,body { height:100%; margin:0; font-family:Segoe UI,system-ui,Arial,sans-serif; background:#090b10; color:white; }
+
+    /* Desktop & Landscape Tablet (> 768px): Full-bleed background video with centered frosted glass card */
     .full {
       position:relative;
       width:100%;
-      height:100%;
+      min-height:100%;
       overflow:auto;
       background:#000;
       color:white;
@@ -22,12 +24,12 @@
       height:100%;
       object-fit:cover;
       z-index:1;
-      filter:brightness(0.42);
+      filter:brightness(0.45);
     }
     .overlay {
       position:relative;
       z-index:2;
-      min-height:100%;
+      min-height:100vh;
       display:flex;
       align-items:center;
       justify-content:center;
@@ -37,6 +39,7 @@
     .card {
       background:rgba(15, 18, 28, 0.78);
       backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border: 1px solid rgba(255,255,255,0.15);
       padding:28px;
       border-radius:14px;
@@ -45,7 +48,7 @@
       width:95%;
       box-shadow: 0 12px 35px rgba(0,0,0,0.6);
     }
-    h1 { font-size:2.3rem; margin-bottom:8px; letter-spacing:1px; }
+    h1 { font-size:2.3rem; margin:0 0 8px 0; letter-spacing:1px; }
     p { font-size:1.05rem; margin:6px 0 14px 0; color:#e0e0e0; }
     .winners { font-weight:700; font-size:1.05rem; margin-bottom:18px; color:#f1c40f; }
     .ready-list { margin-top:12px; font-size:0.95rem; color:#e7e7e7; }
@@ -137,9 +140,70 @@
     .team-pill.red { background: #e74c3c; color: white; }
     .team-pill.blue { background: #3498db; color: white; }
 
-    @media (max-width:600px) {
-      h1 { font-size:1.5rem; }
-      .card { padding:18px; }
+    /* Portrait Phones (<= 768px in portrait): Dedicated Split-Screen Showcase
+       Top ~42%: Unobstructed Victory Video Stage
+       Bottom ~58%: Scrollable Victory Results, Ready Button & Leaderboard */
+    @media (max-width: 768px) and (orientation: portrait) {
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .full {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+        background: #0b0e17;
+      }
+      .bg-video {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: 38dvh;
+        min-height: 200px;
+        max-height: 310px;
+        flex-shrink: 0;
+        object-fit: contain;
+        background: #000;
+        filter: none;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+        z-index: 3;
+      }
+      .overlay {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: block;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px 12px 24px;
+        background: linear-gradient(180deg, #101524 0%, #090b10 100%);
+      }
+      .card {
+        width: 100%;
+        max-width: 100%;
+        padding: 16px 14px;
+        border-radius: 12px;
+        background: rgba(22, 27, 42, 0.92);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      }
+      h1 { font-size: 1.35rem; margin-bottom: 4px; }
+      p { font-size: 0.92rem; margin: 4px 0 8px 0; }
+      .winners { font-size: 0.95rem; margin-bottom: 12px; }
+      .btn {
+        width: 100%;
+        padding: 12px 16px;
+        font-size: 0.98rem;
+      }
+      .leaderboard-section {
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+      .leaderboard-header h2 { font-size: 1.05rem; }
+      .series-badge { padding: 4px 10px; font-size: 0.82rem; }
+      .history-table-wrap { max-height: 180px; }
+      table.history-table th, table.history-table td { padding: 7px 8px; font-size: 0.8rem; }
     }
   </style>
 </head>
