@@ -290,7 +290,7 @@
 
     if (reason === 'assassin') {
       videoSource.src = ASSASSIN_VIDEO;
-      subtitleEl.textContent = `${winnerTeam.toUpperCase()} TEAM WAS VICTORIOUS! ${winnerTeam === 'blue' ? 'RED Team was killed by the Assassin' : 'BLUE Team was killed by the Assassin'}`;
+      subtitleEl.textContent = `${winnerTeam === 'blue' ? 'RED Team was killed by the Assassin!' : 'BLUE Team was killed by the Assassin!'}`;
     } else if (reason === 'foundall') {
       videoSource.src = winnerTeam === 'red' ? RED_FOUND_VIDEO : BLUE_FOUND_VIDEO;
       subtitleEl.textContent = 'All words were found!';
