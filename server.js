@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3000;
 
 const SPYMASTER_TIME = 90;
 const OPERATIVE_TIME = 120;
+const DISCONNECT_GRACE_MS = 180000; // 3 minutes grace period for phone screen locks / backgrounding
 let turnTimerInterval = null;
 
 app.use(express.static(__dirname));
@@ -58,6 +59,9 @@ const WORD_BANK = [
 let matchHistory = [];
 let redWinsTotal = 0;
 let blueWinsTotal = 0;
+
+// Hold disconnected player seats temporarily so phone screen-locks don't drop players or change their teams
+const disconnectTimers = {};
 
 let gameState = {
   players: {},
@@ -173,6 +177,12 @@ function recordMatchResult(winner, reason) {
   });
 }
 
+function clearAllLobbyReadyFlags() {
+  Object.values(gameState.players).forEach(p => {
+    p.readyToPlay = false;
+  });
+}
+
 function resetToLobby() {
   stopTurnTimer();
   gameState.words = [];
@@ -195,6 +205,7 @@ function resetToLobby() {
   Object.values(gameState.players).forEach(p => {
     p.spymaster = false;
     p.readyNewGame = false;
+    p.readyToPlay = false;
   });
 }
 
@@ -299,6 +310,13 @@ function removePendingForPlayer(socketId) {
   });
 }
 
+function broadcastStateToAll() {
+  io.emit('playerUpdate', Object.values(gameState.players));
+  Object.keys(gameState.players).forEach(playerId => {
+    io.to(playerId).emit('gameState', getPublicGameState(playerId));
+  });
+}
+
 function switchTurnToOtherTeam(reason) {
   gameState.currentTeam = gameState.currentTeam === 'red' ? 'blue' : 'red';
   gameState.guessesRemaining = 0;
@@ -363,46 +381,150 @@ function resolveGuess(wordIndex) {
   }
 }
 
+function tryStartGameIfAllReady() {
+  const allPlayers = Object.values(gameState.players);
+  if (allPlayers.length === 0) return false;
+
+  const canStart =
+    gameState.redTeam.length > 0 &&
+    gameState.blueTeam.length > 0 &&
+    Boolean(gameState.redSpymaster) &&
+    Boolean(gameState.blueSpymaster) &&
+    allPlayers.every(p => p.readyToPlay);
+
+  if (canStart) {
+    allPlayers.forEach(p => {
+      p.readyNewGame = false;
+      p.readyToPlay = false;
+    });
+    initializeGame();
+    broadcastStateToAll();
+    io.emit('turnChange', {
+      nextTeam: gameState.currentTeam,
+      reason: 'gameStart'
+    });
+    return true;
+  }
+  return false;
+}
+
+function purgeDisconnectedPlayer(oldSocketId) {
+  const player = gameState.players[oldSocketId];
+  if (!player) return;
+
+  removeFromTeamArray(oldSocketId, player.team);
+  removePendingForPlayer(oldSocketId);
+
+  if (gameState.redSpymaster === oldSocketId) {
+    gameState.redSpymaster = null;
+  }
+  if (gameState.blueSpymaster === oldSocketId) {
+    gameState.blueSpymaster = null;
+  }
+
+  delete gameState.players[oldSocketId];
+  delete disconnectTimers[oldSocketId];
+
+  if (!gameState.gameStarted) {
+    clearAllLobbyReadyFlags();
+  }
+  broadcastStateToAll();
+}
+
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
+  // Player joins game (or seamlessly reclaims their seat after a mobile screen-lock reconnect)
   socket.on('join', (payload) => {
-    const playerName = typeof payload === 'string' ? payload : (payload && payload.name) || 'Player';
+    const rawName = typeof payload === 'string' ? payload : (payload && payload.name) || 'Player';
+    const playerName = rawName.trim() || 'Player';
     const preferredTeam = typeof payload === 'object' && payload ? payload.team : null;
+    const isNextRound = typeof payload === 'object' && payload ? Boolean(payload.nextRound) : false;
 
-    Object.keys(gameState.players).forEach(existingId => {
-      const p = gameState.players[existingId];
-      if (p && p.name === playerName && existingId !== socket.id) {
-        removeFromTeamArray(existingId, p.team);
-        removePendingForPlayer(existingId);
-        if (gameState.redSpymaster === existingId) gameState.redSpymaster = null;
-        if (gameState.blueSpymaster === existingId) gameState.blueSpymaster = null;
-        delete gameState.players[existingId];
+    // Look for an existing player entry with the same name (e.g., phone waking up from sleep)
+    let existingEntry = null;
+    let existingId = null;
+    Object.keys(gameState.players).forEach(id => {
+      if (gameState.players[id] && gameState.players[id].name.toLowerCase() === playerName.toLowerCase()) {
+        existingEntry = gameState.players[id];
+        existingId = id;
       }
     });
 
-    const team = (preferredTeam === 'red' || preferredTeam === 'blue')
-      ? preferredTeam
-      : autoAssignTeamForNewPlayer();
+    if (existingEntry && existingId) {
+      // Cancel any pending disconnect removal timer
+      if (disconnectTimers[existingId]) {
+        clearTimeout(disconnectTimers[existingId]);
+        delete disconnectTimers[existingId];
+      }
 
-    addToTeamArray(socket.id, team);
+      if (existingId !== socket.id) {
+        // Migrate socket ID while preserving team, spymaster role, and votes
+        const preservedTeam = existingEntry.team;
+        const preservedSpymaster = !isNextRound && existingEntry.spymaster;
 
-    gameState.players[socket.id] = {
-      id: socket.id,
-      name: playerName,
-      team: team,
-      spymaster: false,
-      readyNewGame: false
-    };
+        removeFromTeamArray(existingId, preservedTeam);
+        addToTeamArray(socket.id, preservedTeam);
 
-    io.emit('playerUpdate', Object.values(gameState.players));
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+        if (gameState.redSpymaster === existingId) {
+          gameState.redSpymaster = preservedSpymaster ? socket.id : null;
+        }
+        if (gameState.blueSpymaster === existingId) {
+          gameState.blueSpymaster = preservedSpymaster ? socket.id : null;
+        }
+
+        // Migrate any pending votes to new socket ID
+        Object.keys(gameState.pendingGuesses).forEach(k => {
+          gameState.pendingGuesses[k] = (gameState.pendingGuesses[k] || []).map(id =>
+            id === existingId ? socket.id : id
+          );
+        });
+
+        delete gameState.players[existingId];
+
+        gameState.players[socket.id] = {
+          id: socket.id,
+          name: existingEntry.name,
+          team: preservedTeam,
+          spymaster: preservedSpymaster,
+          readyNewGame: existingEntry.readyNewGame || false,
+          readyToPlay: isNextRound ? false : (existingEntry.readyToPlay || false),
+          disconnected: false
+        };
+      } else {
+        existingEntry.disconnected = false;
+      }
+    } else {
+      // Brand new player joining
+      const team = (preferredTeam === 'red' || preferredTeam === 'blue')
+        ? preferredTeam
+        : autoAssignTeamForNewPlayer();
+
+      addToTeamArray(socket.id, team);
+
+      gameState.players[socket.id] = {
+        id: socket.id,
+        name: playerName,
+        team: team,
+        spymaster: false,
+        readyNewGame: false,
+        readyToPlay: false,
+        disconnected: false
+      };
+
+      // If a new player joins during lobby setup, reset ready flags so everyone confirms together
+      if (!gameState.gameStarted) {
+        clearAllLobbyReadyFlags();
+      }
+    }
+
+    broadcastStateToAll();
   });
 
+  // Rejoin handler used while on victory.html
   socket.on('rejoin', (payload) => {
     const { name, team } = payload || {};
+    const playerName = (name || 'Player').trim();
     let assignedTeam = team;
     if (!assignedTeam || (assignedTeam !== 'red' && assignedTeam !== 'blue')) {
       assignedTeam = autoAssignTeamForNewPlayer();
@@ -410,7 +532,11 @@ io.on('connection', (socket) => {
 
     Object.keys(gameState.players).forEach(existingId => {
       const p = gameState.players[existingId];
-      if (p && p.name === name && existingId !== socket.id) {
+      if (p && p.name.toLowerCase() === playerName.toLowerCase() && existingId !== socket.id) {
+        if (disconnectTimers[existingId]) {
+          clearTimeout(disconnectTimers[existingId]);
+          delete disconnectTimers[existingId];
+        }
         removeFromTeamArray(existingId, p.team);
         removePendingForPlayer(existingId);
         if (gameState.redSpymaster === existingId) gameState.redSpymaster = null;
@@ -423,19 +549,24 @@ io.on('connection', (socket) => {
 
     gameState.players[socket.id] = {
       id: socket.id,
-      name: name || 'Player',
+      name: playerName,
       team: assignedTeam,
       spymaster: false,
-      readyNewGame: false
+      readyNewGame: false,
+      readyToPlay: false,
+      disconnected: false
     };
 
     io.emit('playerUpdate', Object.values(gameState.players));
     socket.emit('gameState', getPublicGameState(socket.id));
   });
 
+  // Switch teams ONLY before the game has started
   socket.on('joinTeam', (team) => {
+    if (gameState.gameStarted && !gameState.gameOver) return; // Lock team changes mid-game
     const player = gameState.players[socket.id];
-    if (!player) return;
+    if (!player || (team !== 'red' && team !== 'blue')) return;
+    if (player.team === team) return;
 
     if (player.team) {
       removeFromTeamArray(socket.id, player.team);
@@ -453,13 +584,14 @@ io.on('connection', (socket) => {
     player.team = team;
     addToTeamArray(socket.id, team);
 
-    io.emit('playerUpdate', Object.values(gameState.players));
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    // Changing teams resets lobby ready confirmations so nobody starts unexpectedly
+    clearAllLobbyReadyFlags();
+    broadcastStateToAll();
   });
 
+  // Toggle Spymaster role ONLY before the game has started
   socket.on('becomeSpymaster', () => {
+    if (gameState.gameStarted && !gameState.gameOver) return; // Lock Spymaster changes mid-game
     const player = gameState.players[socket.id];
     if (!player || !player.team) return;
 
@@ -482,31 +614,34 @@ io.on('connection', (socket) => {
       }
     }
 
-    io.emit('playerUpdate', Object.values(gameState.players));
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    clearAllLobbyReadyFlags();
+    broadcastStateToAll();
   });
 
-  // Only allow starting once both teams have players AND both Spymasters are selected
-  socket.on('startGame', () => {
-    const canStart =
-      gameState.redTeam.length > 0 &&
-      gameState.blueTeam.length > 0 &&
-      Boolean(gameState.redSpymaster) &&
-      Boolean(gameState.blueSpymaster);
+  // Player clicks READY TO PLAY in the lobby
+  socket.on('playerReadyToPlay', () => {
+    if (gameState.gameStarted && !gameState.gameOver) return;
+    const player = gameState.players[socket.id];
+    if (!player) return;
 
-    if (canStart) {
-      Object.values(gameState.players).forEach(p => { p.readyNewGame = false; });
-      initializeGame();
-      io.emit('playerUpdate', Object.values(gameState.players));
-      Object.keys(gameState.players).forEach(playerId => {
-        io.to(playerId).emit('gameState', getPublicGameState(playerId));
-      });
-      io.emit('turnChange', {
-        nextTeam: gameState.currentTeam,
-        reason: 'gameStart'
-      });
+    // Require both Spymasters before players can lock in Ready
+    if (!gameState.redSpymaster || !gameState.blueSpymaster) return;
+
+    player.readyToPlay = !player.readyToPlay; // Allow toggling ready on/off before everyone is ready
+    if (!tryStartGameIfAllReady()) {
+      broadcastStateToAll();
+    }
+  });
+
+  // Keep backward compatibility if anything emits startGame
+  socket.on('startGame', () => {
+    if (gameState.gameStarted && !gameState.gameOver) return;
+    const player = gameState.players[socket.id];
+    if (!player || !gameState.redSpymaster || !gameState.blueSpymaster) return;
+
+    player.readyToPlay = true;
+    if (!tryStartGameIfAllReady()) {
+      broadcastStateToAll();
     }
   });
 
@@ -520,10 +655,7 @@ io.on('connection', (socket) => {
     gameState.pendingGuesses = {};
 
     startTurnTimer('operative');
-
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    broadcastStateToAll();
   });
 
   socket.on('proposeGuess', (wordIndex) => {
@@ -541,9 +673,7 @@ io.on('connection', (socket) => {
 
     if (teamSize <= 2) {
       resolveGuess(wordIndex);
-      Object.keys(gameState.players).forEach(playerId => {
-        io.to(playerId).emit('gameState', getPublicGameState(playerId));
-      });
+      broadcastStateToAll();
       return;
     }
 
@@ -579,9 +709,7 @@ io.on('connection', (socket) => {
       resolveGuess(wordIndex);
     }
 
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    broadcastStateToAll();
   });
 
   socket.on('guess', (wordIndex) => {
@@ -591,10 +719,7 @@ io.on('connection', (socket) => {
     if (!gameState.words[wordIndex] || gameState.words[wordIndex].revealed) return;
 
     resolveGuess(wordIndex);
-
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    broadcastStateToAll();
   });
 
   socket.on('endTurn', () => {
@@ -603,10 +728,7 @@ io.on('connection', (socket) => {
     if (!gameState.gameStarted || gameState.gameOver) return;
 
     switchTurnToOtherTeam('endTurn');
-
-    Object.keys(gameState.players).forEach(playerId => {
-      io.to(playerId).emit('gameState', getPublicGameState(playerId));
-    });
+    broadcastStateToAll();
   });
 
   socket.on('teamMessage', (text) => {
@@ -639,7 +761,11 @@ io.on('connection', (socket) => {
 
       Object.keys(gameState.players).forEach(existingId => {
         const p = gameState.players[existingId];
-        if (p && p.name === payload.name && existingId !== socket.id) {
+        if (p && p.name.toLowerCase() === payload.name.trim().toLowerCase() && existingId !== socket.id) {
+          if (disconnectTimers[existingId]) {
+            clearTimeout(disconnectTimers[existingId]);
+            delete disconnectTimers[existingId];
+          }
           removeFromTeamArray(existingId, p.team);
           removePendingForPlayer(existingId);
           if (gameState.redSpymaster === existingId) gameState.redSpymaster = null;
@@ -651,10 +777,12 @@ io.on('connection', (socket) => {
       addToTeamArray(socket.id, assignedTeam);
       player = {
         id: socket.id,
-        name: payload.name,
+        name: payload.name.trim(),
         team: assignedTeam,
         spymaster: false,
-        readyNewGame: false
+        readyNewGame: false,
+        readyToPlay: false,
+        disconnected: false
       };
       gameState.players[socket.id] = player;
     }
@@ -668,33 +796,32 @@ io.on('connection', (socket) => {
     if (allIds.length > 0 && allIds.every(id => gameState.players[id].readyNewGame)) {
       resetToLobby();
       io.emit('returnToLobby');
-      io.emit('playerUpdate', Object.values(gameState.players));
-      Object.keys(gameState.players).forEach(playerId => {
-        io.to(playerId).emit('gameState', getPublicGameState(playerId));
-      });
+      broadcastStateToAll();
     }
   });
 
+  // Lightweight heartbeat ping from mobile browsers to keep connection active
+  socket.on('heartbeat', () => {
+    const player = gameState.players[socket.id];
+    if (player && player.disconnected) {
+      player.disconnected = false;
+      broadcastStateToAll();
+    }
+  });
+
+  // Graceful disconnect: hold player's team & Spymaster seat during active game so phone screen locks don't drop them
   socket.on('disconnect', () => {
     const player = gameState.players[socket.id];
     if (player) {
-      removeFromTeamArray(socket.id, player.team);
-      removePendingForPlayer(socket.id);
-
-      if (gameState.redSpymaster === socket.id) {
-        gameState.redSpymaster = null;
-      }
-      if (gameState.blueSpymaster === socket.id) {
-        gameState.blueSpymaster = null;
-      }
-
-      delete gameState.players[socket.id];
+      player.disconnected = true;
       io.emit('playerUpdate', Object.values(gameState.players));
-      Object.keys(gameState.players).forEach(playerId => {
-        io.to(playerId).emit('gameState', getPublicGameState(playerId));
-      });
+
+      // Give mobile browsers 3 minutes to wake up and reclaim their seat before purging
+      disconnectTimers[socket.id] = setTimeout(() => {
+        purgeDisconnectedPlayer(socket.id);
+      }, DISCONNECT_GRACE_MS);
     }
-    console.log('User disconnected:', socket.id);
+    console.log('User disconnected (grace period active):', socket.id);
   });
 });
 

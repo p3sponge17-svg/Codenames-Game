@@ -20,42 +20,145 @@
         .team-header.blue { background:#3498db; }
 
         .player-list { margin-left:8px; margin-bottom:8px; }
-        .player-item { padding:6px; margin:4px 0; background:#f8f9fa; border-radius:4px; border-left:3px solid #ddd; font-size:0.85em; display:flex; justify-content:space-between; align-items:center; }
+        .player-item { padding:6px; margin:4px 0; background:#f8f9fa; border-radius:4px; border-left:3px solid #ddd; font-size:0.85em; display:flex; justify-content:space-between; align-items:center; gap:6px; }
         .player-item.spymaster { border-left-color:gold; background:#fff9e6; }
-        .player-ready { font-size:0.75em; color:#2c3e50; background:#dff0d8; padding:3px 6px; border-radius:6px; margin-left:8px; }
+        .player-ready { font-size:0.75em; color:#155724; background:#d4edda; border:1px solid #c3e6cb; padding:2px 7px; border-radius:10px; font-weight:700; white-space:nowrap; }
+        .player-sleeping { font-size:0.72em; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:10px; white-space:nowrap; }
 
         .team-buttons { display:flex; gap:8px; margin-bottom:10px; }
         .team-buttons button { flex:1; padding:8px; border:none; border-radius:6px; cursor:pointer; color:white; font-weight:bold; }
         .team-buttons button.red { background:#e74c3c; }
         .team-buttons button.blue { background:#3498db; }
+        .team-buttons button:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .spymaster-button { width:100%; padding:8px; background:gold; border:none; border-radius:6px; font-weight:bold; cursor:pointer; margin-bottom:8px; }
-        .start-button { width:100%; padding:10px; background:#27ae60; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer; transition: background 0.2s ease; }
-        .start-button:disabled { background:#95a5a6; color:#ecf0f1; cursor:not-allowed; opacity:0.75; }
-        .start-status-note { font-size:0.82em; color:#c0392b; font-weight:600; text-align:center; margin-top:6px; min-height:1.1em; }
+        .spymaster-button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .start-button { width:100%; padding:12px; background:#27ae60; color:white; border:none; border-radius:8px; font-weight:800; font-size:1rem; letter-spacing:0.5px; cursor:pointer; transition: all 0.2s ease; box-shadow: 0 3px 8px rgba(39, 174, 96, 0.3); }
+        .start-button:hover:not(:disabled) { background:#2ecc71; }
+        .start-button.is-ready { background:#1e8449; border: 2px solid #a9dfbf; }
+        .start-button:disabled { background:#95a5a6; color:#ecf0f1; cursor:not-allowed; opacity:0.75; box-shadow:none; }
+        .start-status-note { font-size:0.84em; color:#c0392b; font-weight:600; text-align:center; margin-top:6px; min-height:1.2em; }
+        .start-status-note.ready-progress { color:#1e8449; }
 
         .board-container { background:white; border-radius:10px; padding:12px; box-shadow:0 5px 15px rgba(0,0,0,0.2); display:flex; flex-direction:column; }
-        .game-info { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:10px; background:#f8f9fa; border-radius:8px; }
-        .turn-indicator.red { color:#e74c3c; font-weight:bold; }
-        .turn-indicator.blue { color:#3498db; font-weight:bold; }
 
-        .score-display { display:flex; gap:10px; }
-        .score-item { padding:6px 12px; border-radius:6px; color:white; font-weight:bold; }
+        /* Sticky Top Info & Compact Clock Bar so mobile users never have to scroll for the timer */
+        .game-info {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            flex-wrap:wrap;
+            gap:8px;
+            margin-bottom:10px;
+            padding:10px;
+            background:#f8f9fa;
+            border: 2px solid #e2e8f0;
+            border-radius:8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .turn-indicator.red { color:#e74c3c; font-weight:800; }
+        .turn-indicator.blue { color:#3498db; font-weight:800; }
+
+        .inline-clock {
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: #2c3e50;
+            color: #fff;
+            font-size: 0.95rem;
+        }
+        .inline-clock.urgent {
+            background: #c0392b;
+            animation: pulseUrgent 0.6s infinite alternate;
+        }
+
+        .score-display { display:flex; gap:8px; }
+        .score-item { padding:6px 10px; border-radius:6px; color:white; font-weight:bold; font-size:0.9rem; }
         .score-item.red { background:#e74c3c; }
         .score-item.blue { background:#3498db; }
 
         .clue-display { text-align:center; padding:10px; background:#fff3cd; border-radius:6px; margin-bottom:10px; font-weight:bold; }
 
         .word-grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; margin-bottom:10px; }
-        .word-card { position:relative; aspect-ratio:1.2; display:flex; align-items:center; justify-content:center; background:#f0f0f0; border:2px solid #ddd; border-radius:8px; cursor:pointer; font-weight:bold; text-align:center; padding:6px; min-height:60px; user-select:none; word-break:break-word; }
-        .word-card.voted-by-me { border-color: #f39c12; box-shadow: 0 0 8px rgba(243, 156, 18, 0.6); }
-        .word-card.revealed.red, .word-card.spymaster-red { background:#e74c3c; color:white; border-color:#c0392b; }
-        .word-card.revealed.blue, .word-card.spymaster-blue { background:#3498db; color:white; border-color:#2980b9; }
-        .word-card.revealed.neutral, .word-card.spymaster-neutral { background:#95a5a6; color:white; border-color:#7f8c8d; }
-        .word-card.revealed.assassin, .word-card.spymaster-assassin { background:#2c3e50; color:white; border-color:#1a252f; }
+        .word-card {
+            position:relative;
+            aspect-ratio:1.2;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#f0f0f0;
+            border:2px solid #ddd;
+            border-radius:8px;
+            cursor:pointer;
+            font-weight:bold;
+            text-align:center;
+            padding:6px;
+            min-height:60px;
+            user-select:none;
+            word-break:break-word;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .word-card.voted-by-me { border-color: #f39c12; box-shadow: 0 0 8px rgba(243, 156, 18, 0.7); }
 
-        .pending-names { position:absolute; bottom:3px; left:3px; right:3px; font-size:0.6em; color:#222; background:rgba(255,255,255,0.9); padding:2px 3px; border-radius:4px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .pending-count { position:absolute; top:3px; right:4px; font-size:0.65em; color:#222; background:rgba(255,255,255,0.9); padding:1px 5px; border-radius:6px; }
+        /* Unrevealed Spymaster Key Tiles (Distinct softer/dashed look so Spymasters can tell unguessed vs awarded) */
+        .word-card.spymaster-red { background: rgba(231, 76, 60, 0.24); color: #922b21; border: 2px dashed #e74c3c; }
+        .word-card.spymaster-blue { background: rgba(52, 152, 219, 0.24); color: #1b4f72; border: 2px dashed #3498db; }
+        .word-card.spymaster-neutral { background: rgba(149, 165, 166, 0.22); color: #4d5656; border: 2px dashed #95a5a6; }
+        .word-card.spymaster-assassin { background: rgba(44, 62, 80, 0.35); color: #1c2833; border: 2px dashed #2c3e50; }
+
+        /* Revealed / Awarded Tiles (Full saturation + bright thick gold/white ring + corner checkmark badge) */
+        .word-card.revealed.red {
+            background:#c0392b;
+            color:white;
+            border: 4px solid #f1c40f;
+            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.25);
+        }
+        .word-card.revealed.blue {
+            background:#2471a3;
+            color:white;
+            border: 4px solid #f1c40f;
+            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.25);
+        }
+        .word-card.revealed.neutral {
+            background:#7f8c8d;
+            color:#f8f9f9;
+            border: 4px solid #bdc3c7;
+            opacity: 0.88;
+        }
+        .word-card.revealed.assassin {
+            background:#17202a;
+            color:#ff4d4d;
+            border: 4px solid #ff2a2a;
+        }
+        .word-card.revealed::after {
+            content: '✓ AWARDED';
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 0.52rem;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #f1c40f;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        .word-card.revealed.neutral::after {
+            content: 'NEUTRAL';
+            color: #ecf0f1;
+        }
+        .word-card.revealed.assassin::after {
+            content: '💀 ASSASSIN';
+            color: #ff6b6b;
+        }
+
+        .pending-names { position:absolute; bottom:3px; left:3px; right:3px; font-size:0.6em; color:#222; background:rgba(255,255,255,0.92); padding:2px 3px; border-radius:4px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .pending-count { position:absolute; top:3px; right:4px; font-size:0.65em; color:#222; background:rgba(255,255,255,0.92); padding:1px 5px; border-radius:6px; font-weight:800; }
 
         .chat { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
         .chat-messages { flex:1; background:#fafafa; border:1px solid #eee; border-radius:6px; padding:8px; overflow:auto; max-height:200px; min-height:80px; }
@@ -73,6 +176,10 @@
         .timer-digits { font-size: 2.6em; font-weight: 800; font-variant-numeric: tabular-nums; color: #2c3e50; line-height: 1.1; }
         .timer-digits.urgent { color: #c0392b; animation: pulseUrgent 0.6s infinite alternate; }
         @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+        .utility-controls { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; }
+        .util-btn { padding:4px 9px; font-size:0.75em; border:1px solid #ccc; border-radius:4px; background:white; cursor:pointer; }
+        .util-btn.active { background:#e8f8f5; border-color:#1abc9c; color:#0e6251; font-weight:700; }
 
         #timeoutOverlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; pointer-events: none; padding: 20px; }
         .strike-xes { font-size: 5rem; font-weight: 900; color: #ff2a2a; letter-spacing: 16px; text-shadow: 0 0 35px rgba(255, 0, 0, 0.9); line-height: 1; }
@@ -97,7 +204,8 @@
             body { padding: 6px; }
             h1 { font-size: 1.4em; }
             .word-grid { gap: 4px; }
-            .word-card { aspect-ratio: auto; min-height: 54px; font-size: 0.72rem; padding: 4px 2px; }
+            .word-card { aspect-ratio: auto; min-height: 58px; font-size: 0.72rem; padding: 14px 2px 4px; }
+            .word-card.revealed::after { font-size: 0.45rem; padding: 1px 3px; }
             .pending-names { font-size: 0.55rem; }
             .strike-xes { font-size: 3.5rem; letter-spacing: 10px; }
             .strike-text { font-size: 1.3rem; }
@@ -114,7 +222,7 @@
         <div id="loginScreen" class="panel" style="max-width:420px; margin:40px auto;">
             <h3>Enter Your Name</h3>
             <input id="playerName" type="text" placeholder="Your name..." maxlength="20" style="padding:8px; margin-bottom:8px;">
-            <button id="joinBtn" onclick="joinGame()" style="padding:10px; width:100%; background:#667eea; color:white; border:none; border-radius:6px;">Join Game</button>
+            <button id="joinBtn" onclick="joinGame()" style="padding:10px; width:100%; background:#667eea; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Join Game</button>
             <div id="joinError" style="color:#c0392b; margin-top:8px; display:none;"></div>
         </div>
 
@@ -124,8 +232,8 @@
             <div class="panel">
                 <h3>Red Team</h3>
 
-                <div class="team-buttons">
-                    <button class="red" onclick="joinTeam('red')">Join Red</button>
+                <div class="team-buttons" id="redTeamActions">
+                    <button class="red" id="joinRedBtn" onclick="joinTeam('red')">Join Red</button>
                 </div>
 
                 <button class="spymaster-button" id="spymasterButtonRed" onclick="becomeSpymaster()">Become Spymaster</button>
@@ -145,29 +253,36 @@
                     <div style="font-size:0.85em; color:#666; margin-top:6px;">Only non-spymaster red teammates can send messages.</div>
                 </div>
 
-                <div style="margin-top:10px;">
-                    <button class="start-button" id="startButton" onclick="startGame()" disabled>Start Game</button>
-                    <div id="startStatusNote" class="start-status-note">Awaiting Red &amp; Blue Spymasters</div>
-                </div>
-
                 <!-- Predominant Turn Timer Box -->
                 <div id="timerBox" class="timer-box" style="display:none;">
                     <div id="timerPhase" class="timer-phase">SPYMASTER THINKING</div>
                     <div id="timerDigits" class="timer-digits">01:30</div>
-                    <button id="muteToggleBtn" onclick="toggleTimerAudio()" style="margin-top:8px; padding:4px 10px; font-size:0.75em; border:1px solid #ccc; border-radius:4px; background:white; cursor:pointer;">🔊 Sound On</button>
+                    <div class="utility-controls">
+                        <button id="muteToggleBtn" class="util-btn" onclick="toggleTimerAudio()">🔊 Sound On</button>
+                        <button id="wakeLockBtn" class="util-btn" onclick="toggleWakeLock()">📱 Screen Awake: Off</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Center: Board -->
+            <!-- Center: Board & Lobby Setup -->
             <div class="board-container panel">
-                <div id="gameNotStarted" style="text-align:center; padding:30px; color:#555;">
-                    <h2 style="font-size:1.3em; margin-bottom:8px;">Waiting for Game Setup</h2>
-                    <p>Select a <strong>Spymaster</strong> for both Red and Blue teams, then click <strong>Start Game</strong>!</p>
+                <div id="gameNotStarted" style="text-align:center; padding:24px 16px; color:#444;">
+                    <h2 style="font-size:1.35em; margin-bottom:8px;">Game Lobby &amp; Team Setup</h2>
+                    <p style="margin-bottom:16px; line-height:1.45;">
+                        Switch teams freely and choose a <strong>Spymaster</strong> for both Red and Blue teams.<br>
+                        Once both Spymasters are selected, every player clicks <strong>READY TO PLAY</strong> to begin!
+                    </p>
+
+                    <div style="max-width:340px; margin:0 auto;">
+                        <button class="start-button" id="readyToPlayButton" onclick="toggleReadyToPlay()" disabled>READY TO PLAY</button>
+                        <div id="startStatusNote" class="start-status-note">Awaiting Red &amp; Blue Spymasters</div>
+                    </div>
                 </div>
 
                 <div id="gameBoard" style="display:none;">
                     <div class="game-info">
                         <div id="turnIndicator" class="turn-indicator"></div>
+                        <div id="inlineClock" class="inline-clock">⏱️ 01:30</div>
                         <div class="score-display">
                             <div id="redScore" class="score-item red">Red: 0/9</div>
                             <div id="blueScore" class="score-item blue">Blue: 0/8</div>
@@ -198,8 +313,8 @@
             <div class="panel">
                 <h3>Blue Team</h3>
 
-                <div class="team-buttons" style="margin-bottom:8px;">
-                    <button class="blue" onclick="joinTeam('blue')">Join Blue</button>
+                <div class="team-buttons" id="blueTeamActions" style="margin-bottom:8px;">
+                    <button class="blue" id="joinBlueBtn" onclick="joinTeam('blue')">Join Blue</button>
                 </div>
 
                 <button class="spymaster-button" id="spymasterButtonBlue" onclick="becomeSpymaster()">Become Spymaster</button>
@@ -224,9 +339,9 @@
                     <div style="font-size:0.85em; line-height:1.4;">
                         <p><strong>Setup:</strong></p>
                         <ul style="margin-left:16px;">
-                            <li>Join Red or Blue team</li>
+                            <li>Join Red or Blue team before the round begins</li>
                             <li>One player per team becomes the Spymaster</li>
-                            <li>Click "Start Game" to begin</li>
+                            <li>All players click "READY TO PLAY" to start</li>
                         </ul>
                         <p><strong>Gameplay:</strong></p>
                         <ul style="margin-left:16px;">
@@ -264,6 +379,72 @@
         let requestedNewGame = false;
         let redirectedToVictory = false;
         let turnOverlayTimer = null;
+        let hasJoinedSession = false;
+
+        // ---- SCREEN WAKE LOCK (Prevents mobile screens from locking mid-round) ----
+        let wakeLockSentinel = null;
+        let wakeLockDesired = true;
+
+        async function requestScreenWakeLock() {
+            if (!('wakeLock' in navigator) || !wakeLockDesired) return;
+            try {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                updateWakeLockBtn(true);
+                wakeLockSentinel.addEventListener('release', () => {
+                    wakeLockSentinel = null;
+                    updateWakeLockBtn(false);
+                });
+            } catch (err) {
+                updateWakeLockBtn(false);
+            }
+        }
+
+        function updateWakeLockBtn(isActive) {
+            const btn = document.getElementById('wakeLockBtn');
+            if (!btn) return;
+            if (!('wakeLock' in navigator)) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.textContent = isActive ? '📱 Screen Awake: On' : '📱 Screen Awake: Off';
+            btn.className = isActive ? 'util-btn active' : 'util-btn';
+        }
+
+        async function toggleWakeLock() {
+            wakeLockDesired = !wakeLockDesired;
+            if (wakeLockDesired) {
+                await requestScreenWakeLock();
+            } else if (wakeLockSentinel) {
+                await wakeLockSentinel.release();
+                wakeLockSentinel = null;
+                updateWakeLockBtn(false);
+            }
+        }
+
+        // Re-acquire wake lock and ping server whenever player unlocks phone or switches back to browser tab
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (wakeLockDesired && !wakeLockSentinel) {
+                    requestScreenWakeLock();
+                }
+                const savedName = localStorage.getItem('codenames_playerName');
+                const savedTeam = localStorage.getItem('codenames_playerTeam');
+                if (hasJoinedSession && savedName) {
+                    if (!socket.connected) {
+                        socket.connect();
+                    } else {
+                        socket.emit('join', { name: savedName, team: savedTeam });
+                    }
+                }
+            }
+        });
+
+        // Keep WebSocket alive with periodic heartbeat
+        setInterval(() => {
+            if (socket.connected && hasJoinedSession) {
+                socket.emit('heartbeat');
+            }
+        }, 15000);
 
         // ---- TIMER AUDIO & OVERLAYS ----
         let timerMuted = false;
@@ -298,7 +479,6 @@
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 if (audioCtx.state === 'suspended') audioCtx.resume();
                 const now = audioCtx.currentTime;
-                // Distinct upbeat two-note chime (C5 -> G5)
                 [523.25, 783.99].forEach((freq, i) => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
@@ -359,7 +539,12 @@
             const box = document.getElementById('timerBox');
             const phaseEl = document.getElementById('timerPhase');
             const digitsEl = document.getElementById('timerDigits');
+            const inlineClock = document.getElementById('inlineClock');
             if (!box || !phaseEl || !digitsEl) return;
+
+            const mins = Math.floor(data.timeRemaining / 60);
+            const secs = data.timeRemaining % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
             box.style.display = 'block';
             box.className = 'timer-box ' + (data.currentTeam || '');
@@ -367,24 +552,50 @@
             phaseEl.textContent = data.turnPhase === 'spymaster'
                 ? `${teamLabel} SPYMASTER THINKING`
                 : `${teamLabel} OPERATIVES GUESSING`;
+            digitsEl.textContent = formatted;
 
-            const mins = Math.floor(data.timeRemaining / 60);
-            const secs = data.timeRemaining % 60;
-            digitsEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            if (inlineClock) {
+                inlineClock.textContent = `⏱️ ${formatted}`;
+            }
 
             if (data.timeRemaining <= 10 && data.timeRemaining > 0) {
                 digitsEl.classList.add('urgent');
+                if (inlineClock) inlineClock.classList.add('urgent');
                 playTickSound(data.timeRemaining);
             } else {
                 digitsEl.classList.remove('urgent');
+                if (inlineClock) inlineClock.classList.remove('urgent');
             }
         }
 
-        // Update Start Game button enabled/disabled state and awaiting status note
-        function updateStartButtonState(players) {
-            const startBtn = document.getElementById('startButton');
+        // Lock or unlock team switching & update READY TO PLAY button state
+        function updateLobbyControls(players) {
+            const readyBtn = document.getElementById('readyToPlayButton');
             const noteEl = document.getElementById('startStatusNote');
-            if (!startBtn || !noteEl) return;
+            const joinRedBtn = document.getElementById('joinRedBtn');
+            const joinBlueBtn = document.getElementById('joinBlueBtn');
+            const spyRedBtn = document.getElementById('spymasterButtonRed');
+            const spyBlueBtn = document.getElementById('spymasterButtonBlue');
+            const redActions = document.getElementById('redTeamActions');
+            const blueActions = document.getElementById('blueTeamActions');
+
+            const isGameActive = Boolean(currentGameState && currentGameState.gameStarted && !currentGameState.gameOver);
+
+            // Lock/hide team & Spymaster switching once a round is underway so phone scrolling never swaps teams
+            if (joinRedBtn) joinRedBtn.disabled = isGameActive;
+            if (joinBlueBtn) joinBlueBtn.disabled = isGameActive;
+            if (spyRedBtn) {
+                spyRedBtn.disabled = isGameActive;
+                spyRedBtn.style.display = isGameActive ? 'none' : 'block';
+            }
+            if (spyBlueBtn) {
+                spyBlueBtn.disabled = isGameActive;
+                spyBlueBtn.style.display = isGameActive ? 'none' : 'block';
+            }
+            if (redActions) redActions.style.display = isGameActive ? 'none' : 'flex';
+            if (blueActions) blueActions.style.display = isGameActive ? 'none' : 'flex';
+
+            if (!readyBtn || !noteEl) return;
 
             const list = players || [];
             const hasRedSpy = list.some(p => p.team === 'red' && p.spymaster);
@@ -392,27 +603,60 @@
             const hasRedTeam = list.some(p => p.team === 'red');
             const hasBlueTeam = list.some(p => p.team === 'blue');
 
-            if (currentGameState && currentGameState.gameStarted && !currentGameState.gameOver) {
-                startBtn.disabled = true;
+            if (isGameActive) {
+                readyBtn.disabled = true;
                 noteEl.textContent = '';
                 return;
             }
 
             if (!hasRedSpy && !hasBlueSpy) {
-                startBtn.disabled = true;
+                readyBtn.disabled = true;
+                readyBtn.classList.remove('is-ready');
+                readyBtn.textContent = 'READY TO PLAY';
+                noteEl.className = 'start-status-note';
                 noteEl.textContent = 'Awaiting Red & Blue Spymasters';
             } else if (!hasRedSpy) {
-                startBtn.disabled = true;
+                readyBtn.disabled = true;
+                readyBtn.classList.remove('is-ready');
+                readyBtn.textContent = 'READY TO PLAY';
+                noteEl.className = 'start-status-note';
                 noteEl.textContent = 'Awaiting Red Team Spymaster';
             } else if (!hasBlueSpy) {
-                startBtn.disabled = true;
+                readyBtn.disabled = true;
+                readyBtn.classList.remove('is-ready');
+                readyBtn.textContent = 'READY TO PLAY';
+                noteEl.className = 'start-status-note';
                 noteEl.textContent = 'Awaiting Blue Team Spymaster';
             } else if (!hasRedTeam || !hasBlueTeam) {
-                startBtn.disabled = true;
+                readyBtn.disabled = true;
+                readyBtn.classList.remove('is-ready');
+                readyBtn.textContent = 'READY TO PLAY';
+                noteEl.className = 'start-status-note';
                 noteEl.textContent = 'Both teams need at least 1 player';
             } else {
-                startBtn.disabled = false;
-                noteEl.textContent = '';
+                readyBtn.disabled = false;
+                const readyCount = list.filter(p => p.readyToPlay).length;
+                const totalCount = list.length;
+                const amReady = myPlayer && myPlayer.readyToPlay;
+
+                if (amReady) {
+                    readyBtn.classList.add('is-ready');
+                    readyBtn.textContent = `✓ READY (${readyCount}/${totalCount}) — Tap to Unready`;
+                } else {
+                    readyBtn.classList.remove('is-ready');
+                    readyBtn.textContent = 'READY TO PLAY';
+                }
+
+                if (readyCount > 0) {
+                    const waitingNames = list.filter(p => !p.readyToPlay).map(p => p.name);
+                    noteEl.className = 'start-status-note ready-progress';
+                    noteEl.textContent = waitingNames.length > 0
+                        ? `Ready: ${readyCount}/${totalCount} — Waiting on ${waitingNames.join(', ')}`
+                        : 'All players ready! Starting...';
+                } else {
+                    noteEl.className = 'start-status-note';
+                    noteEl.textContent = '';
+                }
             }
         }
 
@@ -438,11 +682,14 @@
                 if (audioCtx.state === 'suspended') audioCtx.resume();
             } catch (e) {}
 
+            requestScreenWakeLock();
+
             const joinBtn = document.getElementById('joinBtn');
             if (joinBtn) joinBtn.disabled = true;
 
             try {
                 socket.emit('join', { name });
+                hasJoinedSession = true;
             } catch (err) {
                 showJoinError('Network/socket error. Check console.');
                 if (joinBtn) joinBtn.disabled = false;
@@ -464,9 +711,25 @@
             input.value = '';
         }
 
-        function joinTeam(team) { socket.emit('joinTeam', team); }
-        function becomeSpymaster() { socket.emit('becomeSpymaster'); }
-        function startGame() { socket.emit('startGame'); }
+        function joinTeam(team) {
+            if (currentGameState && currentGameState.gameStarted && !currentGameState.gameOver) return;
+            socket.emit('joinTeam', team);
+        }
+
+        function becomeSpymaster() {
+            if (currentGameState && currentGameState.gameStarted && !currentGameState.gameOver) return;
+            socket.emit('becomeSpymaster');
+        }
+
+        function toggleReadyToPlay() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+            requestScreenWakeLock();
+            socket.emit('playerReadyToPlay');
+        }
+
         function giveClue() {
             const word = (document.getElementById('clueWord').value || '').trim().toUpperCase();
             const number = document.getElementById('clueNumber').value;
@@ -474,8 +737,10 @@
             socket.emit('giveClue', { word, number });
             document.getElementById('clueWord').value = '';
         }
+
         function proposeGuess(index) { socket.emit('proposeGuess', index); }
         function endTurn() { socket.emit('endTurn'); }
+
         function startNewGameReady() {
             if (requestedNewGame) return;
             requestedNewGame = true;
@@ -494,14 +759,18 @@
             const urlParams = new URLSearchParams(window.location.search);
             const savedName = urlParams.get('me') || localStorage.getItem('codenames_playerName');
             const savedTeam = urlParams.get('team') || localStorage.getItem('codenames_playerTeam');
+            const isNextRound = urlParams.get('nextRound') === '1';
 
-            if (urlParams.get('nextRound') === '1' && savedName) {
+            if ((isNextRound || hasJoinedSession) && savedName) {
+                hasJoinedSession = true;
                 localStorage.setItem('codenames_playerName', savedName);
                 if (savedTeam) localStorage.setItem('codenames_playerTeam', savedTeam);
-                socket.emit('join', { name: savedName, team: savedTeam });
+                socket.emit('join', { name: savedName, team: savedTeam, nextRound: isNextRound });
                 document.getElementById('loginScreen').style.display = 'none';
                 document.getElementById('gameScreen').style.display = 'grid';
-                window.history.replaceState({}, document.title, '/');
+                if (isNextRound) {
+                    window.history.replaceState({}, document.title, '/');
+                }
             }
         });
 
@@ -541,16 +810,35 @@
             redList.innerHTML = '';
             blueList.innerHTML = '';
 
+            const isGameActive = Boolean(currentGameState && currentGameState.gameStarted && !currentGameState.gameOver);
+
             players.forEach(player => {
                 const div = document.createElement('div');
                 div.className = 'player-item' + (player.spymaster ? ' spymaster' : '');
-                div.textContent = player.name + (player.spymaster ? ' 👑' : '');
-                if (player.readyNewGame) {
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = player.name + (player.spymaster ? ' 👑' : '');
+                div.appendChild(nameSpan);
+
+                const badgeWrap = document.createElement('span');
+                if (player.disconnected) {
+                    const s = document.createElement('span');
+                    s.className = 'player-sleeping';
+                    s.textContent = '💤 Reconnecting';
+                    badgeWrap.appendChild(s);
+                } else if (!isGameActive && player.readyToPlay) {
+                    const r = document.createElement('span');
+                    r.className = 'player-ready';
+                    r.textContent = '✓ Ready';
+                    badgeWrap.appendChild(r);
+                } else if (player.readyNewGame) {
                     const r = document.createElement('span');
                     r.className = 'player-ready';
                     r.textContent = 'Ready';
-                    div.appendChild(r);
+                    badgeWrap.appendChild(r);
                 }
+                div.appendChild(badgeWrap);
+
                 if (player.team === 'red') redList.appendChild(div);
                 if (player.team === 'blue') blueList.appendChild(div);
                 if (player.id === socket.id) myPlayer = player;
@@ -561,7 +849,7 @@
                 if (myPlayer.team) localStorage.setItem('codenames_playerTeam', myPlayer.team);
             }
 
-            updateStartButtonState(players);
+            updateLobbyControls(players);
         });
 
         socket.on('gameState', (state) => {
@@ -569,7 +857,7 @@
             if (state.players && state.players.length) {
                 const me = state.players.find(p => p.id === socket.id);
                 if (me) myPlayer = me;
-                updateStartButtonState(state.players);
+                updateLobbyControls(state.players);
             }
 
             if (state.gameStarted && !state.gameOver) {
